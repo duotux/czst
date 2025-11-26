@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>朝中食堂预约管理系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script>
+    // 配置Tailwind自定义颜色和字体
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#3B82F6',
+            secondary: '#10B981',
+            accent: '#F59E0B',
+            neutral: '#64748B',
+            dark: '#1E293B'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .card-shadow {
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      }
+      .btn-hover {
+        @apply transition-all duration-300 hover:shadow-lg transform hover:-translate-y-1;
+      }
+      .page-transition {
+        @apply transition-opacity duration-300;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans text-dark">
+  <!-- 页面容器 -->
+  <div class="container mx-auto px-4 py-8 max-w-5xl">
+    <!-- 头部标题 -->
+    <header class="text-center mb-8 md:mb-12">
+      <h1 class="text-[clamp(1.8rem,5vw,3rem)] font-bold text-primary mb-2">朝中食堂预约系统</h1>
+      <p class="text-neutral text-[clamp(1rem,2vw,1.2rem)]">便捷的就餐预约服务平台</p>
+    </header>
+
+    <!-- 角色选择页面 -->
+    <section id="role-selection" class="page-transition">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- 学生按钮 -->
+        <div class="bg-white rounded-xl p-6 card-shadow btn-hover cursor-pointer" onclick="showPage('student-menu')">
+          <div class="text-center">
+            <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <i class="fa fa-user-circle-o text-4xl text-primary"></i>
+            </div>
+            <h2 class="text-xl font-bold mb-2">我是学生</h2>
+            <p class="text-neutral">查看菜谱并预约就餐</p>
+          </div>
+        </div>
+
+        <!-- 老师按钮 -->
+        <div class="bg-white rounded-xl p-6 card-shadow btn-hover cursor-pointer" onclick="showPage('teacher-login')">
+          <div class="text-center">
+            <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <i class="fa fa-briefcase text-4xl text-secondary"></i>
+            </div>
+            <h2 class="text-xl font-bold mb-2">我是老师</h2>
+            <p class="text-neutral">登录后查看菜谱并预约</p>
+          </div>
+        </div>
+
+        <!-- 管理员按钮 -->
+        <div class="bg-white rounded-xl p-6 card-shadow btn-hover cursor-pointer" onclick="showPage('admin-login')">
+          <div class="text-center">
+            <div class="w-20 h-20 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <i class="fa fa-cogs text-4xl text-accent"></i>
+            </div>
+            <h2 class="text-xl font-bold mb-2">我是管理员</h2>
+            <p class="text-neutral">管理菜谱和查看预约情况</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 学生菜谱及预约页面 -->
+    <section id="student-menu" class="page-transition hidden">
+      <div class="mb-6 flex justify-between items-center">
+        <h2 class="text-2xl font-bold">近期菜谱</h2>
+        <button onclick="showPage('role-selection')" class="text-primary hover:text-primary/80 flex items-center">
+          <i class="fa fa-arrow-left mr-1"></i> 返回
+        </button>
+      </div>
+
+      <!-- 菜谱列表 -->
+      <div id="student-menus-container" class="space-y-6 mb-8">
+        <!-- 菜谱卡片会通过JS动态生成 -->
+      </div>
+
+      <!-- 预约表单 -->
+      <div class="bg-white rounded-xl p-6 card-shadow">
+        <h3 class="text-xl font-bold mb-4">提交预约</h3>
+        <form id="student-reservation-form">
+          <input type="hidden" id="student-selected-date" required>
+          <input type="hidden" id="student-selected-meal" required>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label class="block text-sm font-medium mb-1" for="student-name">姓名</label>
+              <input type="text" id="student-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1" for="student-class">班级</label>
+              <input type="text" id="student-class" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-sm font-medium mb-1" for="student-phone">手机号</label>
+              <input type="tel" id="student-phone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary" required>
+            </div>
+          </div>
+
+          <div class="text-right">
+            <button type="submit" class="bg-primary text-white px-6 py-2 rounded-lg btn-hover">提交预约</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 教师登录页面 -->
+    <section id="teacher-login" class="page-transition hidden">
+      <div class="max-w-md mx-auto">
+        <div class="mb-6 flex items-center">
+          <button onclick="showPage('role-selection')" class="text-primary hover:text-primary/80 flex items-center">
+            <i class="fa fa-arrow-left mr-1"></i> 返回
+          </button>
+        </div>
+
+        <div class="bg-white rounded-xl p-8 card-shadow">
+          <h2 class="text-2xl font-bold mb-6 text-center">教师登录</h2>
+          <form id="teacher-login-form">
+            <div class="mb-4">
+              <label class="block text-sm font-medium mb-1" for="teacher-password">密码</label>
+              <div class="relative">
+                <input type="password" id="teacher-password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary focus:border-secondary" required>
+                <button type="button" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-neutral" onclick="togglePassword('teacher-password')">
+                  <i class="fa fa-eye"></i>
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="w-full bg-secondary text-white py-2 rounded-lg btn-hover">登录</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 教师菜谱及预约页面 -->
+    <section id="teacher-menu" class="page-transition hidden">
+      <div class="mb-6 flex justify-between items-center">
+        <h2 class="text-2xl font-bold">近期菜谱</h2>
+        <button onclick="showPage('role-selection')" class="text-primary hover:text-primary/80 flex items-center">
+          <i class="fa fa-sign-out mr-1"></i> 退出
+        </button>
+      </div>
+
+      <!-- 菜谱列表 -->
+      <div id="teacher-menus-container" class="space-y-6 mb-8">
+        <!-- 菜谱卡片会通过JS动态生成 -->
+      </div>
+
+      <!-- 预约表单 -->
+      <div class="bg-white rounded-xl p-6 card-shadow">
+        <h3 class="text-xl font-bold mb-4">提交预约</h3>
+        <form id="teacher-reservation-form">
+          <input type="hidden" id="teacher-selected-date" required>
+          <input type="hidden" id="teacher-selected-meal" required>
+
+          <div class="text-right">
+            <button type="submit" class="bg-secondary text-white px-6 py-2 rounded-lg btn-hover">确认预约</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 管理员登录页面 -->
+    <section id="admin-login" class="page-transition hidden">
+      <div class="max-w-md mx-auto">
+        <div class="mb-6 flex items-center">
+          <button onclick="showPage('role-selection')" class="text-primary hover:text-primary/80 flex items-center">
+            <i class="fa fa-arrow-left mr-1"></i> 返回
+          </button>
+        </div>
+
+        <div class="bg-white rounded-xl p-8 card-shadow">
+          <h2 class="text-2xl font-bold mb-6 text-center">管理员登录</h2>
+          <form id="admin-login-form">
+            <div class="mb-4">
+              <label class="block text-sm font-medium mb-1" for="admin-username">用户名</label>
+              <input type="text" id="admin-username" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent" required>
+            </div>
+            <div class="mb-6">
+              <label class="block text-sm font-medium mb-1" for="admin-password">密码</label>
+              <div class="relative">
+                <input type="password" id="admin-password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent" required>
+                <button type="button" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-neutral" onclick="togglePassword('admin-password')">
+                  <i class="fa fa-eye"></i>
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="w-full bg-accent text-white py-2 rounded-lg btn-hover">登录</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 管理员后台页面 -->
+    <section id="admin-dashboard" class="page-transition hidden">
+      <div class="mb-6 flex justify-between items-center">
+        <h2 class="text-2xl font-bold">管理员后台</h2>
+        <button onclick="showPage('role-selection')" class="text-primary hover:text-primary/80 flex items-center">
+          <i class="fa fa-sign-out mr-1"></i> 退出
+        </button>
+      </div>
+
+      <!-- 标签页导航 -->
+      <div class="border-b border-gray-200 mb-6">
+        <div class="flex space-x-8">
+          <button class="admin-tab py-2 border-b-2 border-accent font-medium text-accent" data-tab="manage-menus">管理菜谱</button>
+          <button class="admin-tab py-2 border-b-2 border-transparent font-medium text-neutral hover:text-accent" data-tab="view-reservations">查看预约</button>
+        </div>
+      </div>
+
+      <!-- 管理菜谱标签页 -->
+      <div id="manage-menus" class="admin-tab-content">
+        <!-- 添加菜谱表单 -->
+        <div class="bg-white rounded-xl p-6 card-shadow mb-8">
+          <h3 class="text-xl font-bold mb-4">添加/编辑菜谱</h3>
+          <form id="menu-form">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label class="block text-sm font-medium mb-1" for="menu-date">日期</label>
+                <input type="date" id="menu-date" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent" required>
+              </div>
+              <div>
+                <label class="block text-sm font-medium mb-1" for="menu-meal-type">餐次</label>
+                <select id="menu-meal-type" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent" required>
+                  <option value="breakfast">早餐</option>
+                  <option value="lunch">午餐</option>
+                  <option value="dinner">晚餐</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label class="block text-sm font-medium mb-1">菜品 (每行一个菜品)</label>
+              <textarea id="menu-dishes" rows="5" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent" placeholder="例如：&#10;米饭&#10;红烧肉&#10;炒青菜" required></textarea>
+            </div>
+
+            <div class="text-right">
+              <button type="submit" class="bg-accent text-white px-6 py-2 rounded-lg btn-hover">保存菜谱</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 菜谱列表 -->
+        <div>
+          <h3 class="text-xl font-bold mb-4">现有菜谱</h3>
+          <div id="admin-menus-container" class="space-y-4">
+            <!-- 菜谱卡片会通过JS动态生成 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 查看预约标签页 -->
+      <div id="view-reservations" class="admin-tab-content hidden">
+        <div class="bg-white rounded-xl p-6 card-shadow mb-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label class="block text-sm font-medium mb-1" for="reservation-date">日期</label>
+              <input type="date" id="reservation-date" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent">
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1" for="reservation-meal-type">餐次</label>
+              <select id="reservation-meal-type" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-accent">
+                <option value="">全部餐次</option>
+                <option value="breakfast">早餐</option>
+                <option value="lunch">午餐</option>
+                <option value="dinner">晚餐</option>
+              </select>
+            </div>
+          </div>
+          <button id="filter-reservations" class="bg-accent text-white px-6 py-2 rounded-lg btn-hover">查询预约</button>
+        </div>
+
+        <!-- 预约统计 -->
+        <div class="bg-white rounded-xl p-6 card-shadow mb-6">
+          <h3 class="text-xl font-bold mb-4">预约统计</h3>
+          <div id="reservation-stats" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- 统计数据会通过JS动态生成 -->
+          </div>
+        </div>
+
+        <!-- 预约列表 -->
+        <div>
+          <h3 class="text-xl font-bold mb-4">预约详情</h3>
+          <div class="overflow-x-auto">
+            <table class="min-w-full bg-white rounded-xl card-shadow">
+              <thead>
+                <tr class="bg-gray-50">
+                  <th class="py-3 px-4 text-left text-sm font-medium text-neutral">姓名</th>
+                  <th class="py-3 px-4 text-left text-sm font-medium text-neutral">班级/身份</th>
+                  <th class="py-3 px-4 text-left text-sm font-medium text-neutral">手机号</th>
+                  <th class="py-3 px-4 text-left text-sm font-medium text-neutral">日期</th>
+                  <th class="py-3 px-4 text-left text-sm font-medium text-neutral">餐次</th>
+                </tr>
+              </thead>
+              <tbody id="reservations-table-body">
+                <!-- 预约数据会通过JS动态生成 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 消息提示框 -->
+    <div id="toast" class="fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center"></div>
+  </div>
+
+  <script>
+    // API基础URL
+    const API_BASE_URL = 'http://localhost:3000/api';
+    let teacherToken = null;
+    let adminToken = null;
+
+    // 页面切换函数
+    function showPage(pageId) {
+      // 隐藏所有页面
+      document.querySelectorAll('section[id$="-selection"], section[id$="-menu"], section[id$="-login"], section[id$="-dashboard"]').forEach(section => {
+        section.classList.add('hidden', 'opacity-0');
+        section.classList.remove('opacity-100');
+      });
+      
+      // 显示目标页面
+      const targetPage = document.getElementById(pageId);
+      targetPage.classList.remove('hidden');
+      // 触发重排后添加不透明度，实现淡入效果
+      setTimeout(() => {
+        targetPage.classList.add('opacity-100');
+        targetPage.classList.remove('opacity-0');
+      }, 10);
+      
+      // 如果是菜单页面，加载菜谱数据
+      if (pageId === 'student-menu') {
+        loadMenus('student');
+      } else if (pageId === 'teacher-menu') {
+        loadMenus('teacher');
+      } else if (pageId === 'admin-dashboard') {
+        loadMenus('admin');
+        loadReservationStats();
+      }
+    }
+
+    // 切换密码可见性
+    function togglePassword(fieldId) {
+      const field = document.getElementById(fieldId);
+      const type = field.type === 'password' ? 'text' : 'password';
+      field.type = type;
+      
+      // 切换图标
+      const icon = field.nextElementSibling.querySelector('i');
+      icon.classList.toggle('fa-eye');
+      icon.classList.toggle('fa-eye-slash');
+    }
+
+    // 显示提示消息
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-lg transform translate-y-0 opacity-100 transition-all duration-300 flex items-center';
+      
+      if (isError) {
+        toast.classList.add('bg-red-500', 'text-white');
+      } else {
+        toast.classList.add('bg-green-500', 'text-white');
+      }
+      
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
+
+    // 格式化日期
+    function formatDate(date) {
+      const d = new Date(date);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    // 获取最近三天日期
+    function getRecentThreeDays() {
+      const dates = [];
+      for (let i = 0; i < 3; i++) {
+        const date = new Date();
+        date.setDate(date.getDate() + i);
+        dates.push(formatDate(date));
+      }
+      return dates;
+    }
+
+    // 加载菜谱数据
+    async function loadMenus(userType) {
+      try {
+        const recentDates = getRecentThreeDays();
+        const containerId = `${userType}-menus-container`;
+        const container = document.getElementById(containerId);
+        container.innerHTML = '<div class="text-center py-8"><i class="fa fa-circle-o-notch fa-spin text-2xl text-primary"></i></div>';
+        
+        // 获取所有菜谱
+        const response = await fetch(`${API_BASE_URL}/menus`);
+        if (!response.ok) throw new Error('获取菜谱失败');
+        
+        const allMenus = await response.json();
+        // 筛选最近三天的菜谱
+        const recentMenus = allMenus.filter(menu => recentDates.includes(menu.date));
+        
+        if (recentMenus.length === 0) {
+          container.innerHTML = '<div class="text-center py-8 text-neutral">暂无菜谱数据</div>';
+          return;
+        }
+        
+        // 按日期和餐次分组
+        const menusByDate = {};
+        recentMenus.forEach(menu => {
+          if (!menusByDate[menu.date]) {
+            menusByDate[menu.date] = {};
+          }
+          menusByDate[menu.date][menu.meal_type] = menu;
+        });
+        
+        // 生成菜谱HTML
+        let html = '';
+        recentDates.forEach(date => {
+          const dateObj = new Date(date);
+          const dateStr = dateObj.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' });
+          
+          html += `<div class="bg-white rounded-xl p-6 card-shadow">`;
+          html += `<h3 class="text-lg font-bold mb-4">${dateStr} (${date})</h3>`;
+          
+          // 三餐
+          const mealTypes = [
+            { type: 'breakfast', name: '早餐' },
+            { type: 'lunch', name: '午餐' },
+            { type: 'dinner', name: '晚餐' }
+          ];
+          
+          mealTypes.forEach(meal => {
+            const menu = menusByDate[date] && menusByDate[date][meal.type];
+            if (menu) {
+              const dishes = JSON.parse(menu.dishes);
+              html += `
+                <div class="mb-4 p-3 border border-gray-100 rounded-lg ${userType !== 'admin' ? 'hover:bg-gray-50 cursor-pointer' : ''}" 
+                     ${userType !== 'admin' ? `onclick="selectMeal('${userType}', '${date}', '${meal.type}')"` : ''}>
+                  <div class="flex justify-between items-center mb-2">
+                    <h4 class="font-medium">${meal.name}</h4>
+                    ${userType === 'admin' ? `
+                      <button onclick="editMenu(${menu.id}, '${menu.date}', '${menu.meal_type}', '${JSON.stringify(menu.dishes)}')" 
+                              class="text-accent hover:text-accent/80">
+                        <i class="fa fa-pencil"></i> 编辑
+                      </button>
+                    ` : ''}
+                  </div>
+                  <ul class="text-neutral list-disc list-inside space-y-1">
+                    ${dishes.map(dish => `<li>${dish}</li>`).join('')}
+                  </ul>
+                </div>
+              `;
+            } else {
+              html += `
+                <div class="mb-4 p-3 border border-gray-100 rounded-lg bg-gray-50">
+                  <div class="flex justify-between items-center mb-2">
+                    <h4 class="font-medium">${meal.name}</h4>
+                    ${userType === 'admin' ? `
+                      <button onclick="editMenu(null, '${date}', '${meal.type}', '[]')" 
+                              class="text-accent hover:text-accent/80">
+                        <i class="fa fa-plus"></i> 添加
+                      </button>
+                    ` : ''}
+                  </div>
+                  <p class="text-neutral italic">暂无${meal.name}菜谱</p>
+                </div>
+              `;
+            }
+          });
+          
+          html += `</div>`;
+        });
+        
+        container.innerHTML = html;
+        
+      } catch (error) {
+        console.error('加载菜谱失败:', error);
+        document.getElementById(`${userType}-menus-container`).innerHTML = '<div class="text-center py-8 text-red-500">加载菜谱失败，请重试</div>';
+      }
+    }
+
+    // 选择餐次
+    function selectMeal(userType, date, mealType) {
+      const mealNames = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' };
+      const dateObj = new Date(date);
+      const dateStr = dateObj.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' });
+      
+      // 设置表单隐藏字段
+      document.getElementById(`${userType}-selected-date`).value = date;
+      document.getElementById(`${userType}-selected-meal`).value = mealType;
+      
+      // 显示选中提示
+      showToast(`已选择 ${dateStr} ${mealNames[mealType]}`);
+    }
+
+    // 教师登录
+    document.getElementById('teacher-login-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const password = document.getElementById('teacher-password').value;
+      
+      try {
+        const response = await fetch(`${API_BASE_URL}/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: 'teacher', password })
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.message || '登录失败');
+        }
+        
+        teacherToken = data.token;
+        showPage('teacher-menu');
+        showToast('登录成功');
+        this.reset();
+      } catch (error) {
+        console.error('教师登录失败:', error);
+        showToast(error.message, true);
+      }
+    });
+
+    // 管理员登录
+    document.getElementById('admin-login-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const username = document.getElementById('admin-username').value;
+      const password = document.getElementById('admin-password').value;
+      
+      try {
+        const response = await fetch(`${API_BASE_URL}/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.message || '登录失败');
+        }
+        
+        adminToken = data.token;
+        showPage('admin-dashboard');
+        showToast('登录成功');
+        this.reset();
+      } catch (error) {
+        console.error('管理员登录失败:', error);
+        showToast(error.message, true);
+      }
+    });
+
+    // 学生提交预约
+    document.getElementById('student-reservation-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const date = document.getElementById('student-selected-date').value;
+      const mealType = document.getElementById('student-selected-meal').value;
+      
+      if (!date || !mealType) {
+        showToast('请先选择日期和餐次', true);
+        return;
+      }
+      
+      const reservationData = {
+        student_name: document.getElementById('student-name').value,
+        student_class: document.getElementById('student-class').value,
+        student_phone: document.getElementById('student-phone').value,
+        date,
+        meal_type: mealType
+      };
+      
+      try {
+        const response = await fetch(`${API_BASE_URL}/reservations`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(reservationData)
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.message || '预约失败');
+        }
+        
+        showToast('预约成功');
+        this.reset();
+        document.getElementById('student-selected-date').value = '';
+        document.getElementById('student-selected-meal').value = '';
+      } catch (error) {
+        console.error('学生预约失败:', error);
+        showToast(error.message, true);
+      }
+    });
+
+    // 教师提交预约
+    document.getElementById('teacher-reservation-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const date = document.getElementById('teacher-selected-date').value;
+      const mealType = document.getElementById('teacher-selected-meal').value;
+      
+      if (!date || !mealType) {
+        showToast('请先选择日期和餐次', true);
+        return;
+      }
+      
+      // 获取教师信息
+      try {
+        const userResponse = await fetch(`${API_BASE_URL}/me`, {
+          headers: { 'Authorization': `Bearer ${teacherToken}` }
+        });
+        
+        if (!userResponse.ok) {
+          throw new Error('获取教师信息失败');
+        }
+        
+        const userData = await userResponse.json();
+        
+        const reservationData = {
+          student_name: userData.username,
+          student_class: '教师',
+          student_phone: 'N/A',
+          date,
+          meal_type: mealType
+        };
+        
+        const response = await fetch(`${API_BASE_URL}/reservations`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(reservationData)
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.message || '预约失败');
+        }
+        
+        showToast('预约成功');
+        document.getElementById('teacher-selected-date').value = '';
+        document.getElementById('teacher-selected-meal').value = '';
+      } catch (error) {
+        console.error('教师预约失败:', error);
+        showToast(error.message, true);
+      }
+    });
+
+    // 管理员保存菜谱
+    document.getElementById('menu-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const date = document.getElementById('menu-date').value;
+      const mealType = document.getElementById('menu-meal-type').value;
+      const dishesText = document.getElementById('menu-dishes').value;
+      
+      // 将文本区域内容转换为数组
+      const dishes = dishesText.split('\n').filter(dish => dish.trim() !== '');
+      
+      if (dishes.length === 0) {
+        showToast('请至少添加一个菜品', true);
+        return;
+      }
+      
+      try {
+        const response = await fetch(`${API_BASE_URL}/menus`, {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${adminToken}`
+          },
+          body: JSON.stringify({ date, meal_type: mealType, dishes })
+        });
+        
+        const data = await response.json();
+        
+        if (!response.ok) {
+          throw new Error(data.message || '保存菜谱失败');
+        }
+        
+        showToast(data.message);
+        loadMenus('admin');
+        this.reset();
+      } catch (error) {
+        console.error('保存菜谱失败:', error);
+        showToast(error.message, true);
+      }
+    });
+
+    // 编辑菜谱
+    function editMenu(menuId, date, mealType, dishesJson) {
+      document.getElementById('menu-date').value = date;
+      document.getElementById('menu-meal-type').value = mealType;
+      
+      // 将JSON转换为文本区域格式
+      const dishes = JSON.parse(dishesJson);
+      document.getElementById('menu-dishes').value = dishes.join('\n');
+      
+      // 滚动到表单
+      document.getElementById('menu-form').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // 管理员标签页切换
+    document.querySelectorAll('.admin-tab').forEach(tab => {
+      tab.addEventListener('click', function() {
+        // 更新标签样式
+        document.querySelectorAll('.admin-tab').forEach(t => {
+          t.classList.remove('border-accent', 'text-accent');
+          t.classList.add('border-transparent', 'text-neutral', 'hover:text-accent');
+        });
+        this.classList.remove('border-transparent', 'text-neutral', 'hover:text-accent');
+        this.classList.add('border-accent', 'text-accent');
+        
+        // 显示对应内容
+        const tabId = this.getAttribute('data-tab');
+        document.querySelectorAll('.admin-tab-content').forEach(content => {
+          content.classList.add('hidden');
+        });
+        document.getElementById(tabId).classList.remove('hidden');
+      });
+    });
+
+    // 加载预约统计
+    async function loadReservationStats() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/reservations/stats`, {
+          headers: { 'Authorization': `Bearer ${adminToken}` }
+        });
+        
+        if (!response.ok) {
+          throw new Error('获取预约统计失败');
+        }
+        
+        const stats = await response.json();
+        const container = document.getElementById('reservation-stats');
+        
+        if (stats.length === 0) {
+          container.innerHTML = '<div class="col-span-full text-center py-4 text-neutral">暂无预约数据</div>';
+          return;
+        }
+        
+        let html = '';
+        stats.forEach(stat => {
+          const mealNames = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' };
+          html += `
+            <div class="bg-gray-50 p-4 rounded-lg">
+              <div class="text-sm text-neutral">${stat.date} ${mealNames[stat.meal_type]}</div>
+              <div class="text-2xl font-bold text-accent mt-1">${stat.count} 人</div>
+            </div>
+          `;
+        });
+        
+        container.innerHTML = html;
+      } catch (error) {
+        console.error('获取预约统计失败:', error);
+        document.getElementById('reservation-stats').innerHTML = '<div class="col-span-full text-center py-4 text-red-500">获取统计数据失败</div>';
+      }
+    }
+
+    // 筛选预约
+    document.getElementById('filter-reservations').addEventListener('click', async function() {
+      const date = document.getElementById('reservation-date').value;
+      const mealType = document.getElementById('reservation-meal-type').value;
+      
+      try {
+        let url = `${API_BASE_URL}/reservations`;
+        const params = new URLSearchParams();
+        if (date) params.append('date', date);
+        if (mealType) params.append('meal_type', mealType);
+        
+        if (params.toString()) {
+          url += `?${params.toString()}`;
+        }
+        
+        const response = await fetch(url, {
+          headers: { 'Authorization': `Bearer ${adminToken}` }
+        });
+        
+        if (!response.ok) {
+          throw new Error('获取预约列表失败');
+        }
+        
+        const reservations = await response.json();
+        const tableBody = document.getElementById('reservations-table-body');
+        
+        if (reservations.length === 0) {
+          tableBody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-neutral">暂无预约数据</td></tr>';
+          return;
+        }
+        
+        let html = '';
+        const mealNames = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' };
+        
+        reservations.forEach(res => {
+          html += `
+            <tr class="border-t border-gray-100 hover:bg-gray-50">
+              <td class="py-3 px-4">${res.student_name}</td>
+              <td class="py-3 px-4">${res.student_class}</td>
+              <td class="py-3 px-4">${res.student_phone}</td>
+              <td class="py-3 px-4">${res.date}</td>
+              <td class="py-3 px-4">${mealNames[res.meal_type]}</td>
+            </tr>
+          `;
+        });
+        
+        tableBody.innerHTML = html;
+      } catch (error) {
+        console.error('获取预约列表失败:', error);
+        document.getElementById('reservations-table-body').innerHTML = '<tr><td colspan="5" class="py-4 text-center text-red-500">获取预约数据失败</td></tr>';
+      }
+    });
+
+    // 初始化页面，设置今天为默认日期
+    document.addEventListener('DOMContentLoaded', function() {
+      const today = formatDate(new Date());
+      document.getElementById('reservation-date').value = today;
+      document.getElementById('menu-date').value = today;
+    });
+  </script>
+</body>
+</html>
